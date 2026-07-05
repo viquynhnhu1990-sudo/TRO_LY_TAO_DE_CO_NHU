@@ -1,0 +1,65 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user information and usage statistics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "lastLogin": { "type": "string", "format": "date-time" },
+        "totalExams": { "type": "number" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["uid", "email", "lastLogin", "fullName"]
+    },
+    "UsageLog": {
+      "title": "Usage Log",
+      "description": "Records individual events for analytics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "event": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "details": { "type": "string" }
+      },
+      "required": ["uid", "event", "timestamp"]
+    },
+    "SavedExam": {
+      "title": "Saved Exam",
+      "description": "Stores a saved exam along with its answer keys and matrix.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "grade": { "type": "string" },
+        "year": { "type": "string" },
+        "time": { "type": "string" },
+        "school": { "type": "string" },
+        "examData": { "type": "object" }
+      },
+      "required": ["userId", "createdAt", "title", "examData"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profile documents."
+    },
+    "/usage_logs/{logId}": {
+      "schema": "UsageLog",
+      "description": "Individual usage event logs."
+    },
+    "/saved_exams/{examId}": {
+      "schema": "SavedExam",
+      "description": "Saved exams with key answer matrices."
+    }
+  }
+}

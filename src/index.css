@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Lexend:wght@300;400;500;600;700;800;900&family=Dancing+Script:wght@400;700&display=swap');
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Be Vietnam Pro", sans-serif;
+  --font-creative: "Lexend", sans-serif;
+  --font-script: "Dancing Script", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Times New Roman", Times, serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  
+  body {
+    @apply font-sans;
+    line-height: 1.6;
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(12deg); }
+    50% { transform: translateY(-20px) rotate(15deg); }
+  }
+}
+
+#exam-paper {
+  font-family: "Times New Roman", Times, serif !important;
+  font-size: 14pt !important;
+  line-height: 1.5;
+}
+
+#exam-paper p, #exam-paper span, #exam-paper div {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+.exam-option {
+  padding-left: 1cm;
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  header, footer, button, .no-print, .dashboard-nav {
+    display: none !important;
+  }
+  #exam-paper {
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+  }
+}

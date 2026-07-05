@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - schoolName: string (optional)
+    //   - lastLogin: timestamp (required)
+    //   - totalExams: number (optional)
+    //   - role: string (enum: ['admin', 'user'])
+    //
+    // Collection: usage_logs
+    // Document ID: {logId}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - event: string (required)
+    //   - timestamp: timestamp (required)
+    //   - details: string (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((request.auth.token.email == "viquynhnhu1990@gmail.com" && request.auth.token.email_verified == true) ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'lastLogin', 'fullName', 'status']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.fullName is string &&
+             data.status in ['pending', 'approved', 'blocked'] &&
+             (!('phoneNumber' in data) || data.phoneNumber is string) &&
+             (!('schoolName' in data) || data.schoolName is string) &&
+             data.lastLogin is timestamp &&
+             (!('role' in data) || data.role in ['admin', 'user']) &&
+             (!('totalExams' in data) || data.totalExams is number);
+    }
+
+    function isValidUsageLog(data) {
+      return data.keys().hasAll(['uid', 'event', 'timestamp']) &&
+             data.uid is string &&
+             data.event is string &&
+             data.timestamp is timestamp &&
+             data.uid == request.auth.uid;
+    }
+
+    function isValidSavedExam(data) {
+      return data.keys().hasAll(['userId', 'createdAt', 'title', 'examData']) &&
+             data.userId is string &&
+             data.title is string &&
+             data.userId == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                      (isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role == 'user') && request.resource.data.status == 'pending' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                      ((isOwner(userId) && request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status) || isAdmin());
+    }
+
+    match /usage_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isValidUsageLog(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /feedbacks/{feedbackId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && 
+                      request.resource.data.uid == request.auth.uid &&
+                      request.resource.data.rating is number &&
+                      request.resource.data.rating >= 1 &&
+                      request.resource.data.rating <= 5 &&
+                      request.resource.data.comment is string &&
+                      request.resource.data.comment.size() < 1000;
+      allow update, delete: if isAdmin();
+    }
+
+    match /saved_exams/{examId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidSavedExam(request.resource.data);
+      allow update: if isAuthenticated() && isValidSavedExam(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}
